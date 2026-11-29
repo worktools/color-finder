@@ -73,29 +73,12 @@
             app.schema :refer $ color-categories
             app.comp.copied :refer $ comp-copied
     'app.comp.copied $ %{} 'FileEntry
-      :defs $ {} $ 'comp-copied
-        %{} 'CodeEntry (:doc |)
+      :defs $ {}
+        'comp-copied $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-copied (states value child)
             let
-                cursor $ decode-map-as
-                  match (&map:get states :cursor)
-                    (:some raw)
-                      if (nil? raw) ([]) raw
-                    (:none) ([])
-                  List respo.schema/CoordKey
-                visible? $ match (&map:get states :data)
-                  (:some data)
-                    if (non-nil? data)
-                      if (map? data)
-                        match (&map:get data :visible?)
-                          (:some raw)
-                            match (try-decode-map-as raw Bool)
-                              (:ok visible) visible
-                              (:err _) false
-                          (:none) false
-                        raise |Invalid-copy-indicator-state
-                      , false
-                  (:none) false
+                cursor $ read-copy-cursor states
+                visible? $ read-copy-visible? states
               div
                 {}
                   :style $ {} (:position |relative) (:cursor |pointer)
@@ -124,6 +107,51 @@
                   []
           :examples $ []
           :schema $ quote $ Fn respo.schema/States String respo.schema/Element (-> respo.schema/Component) (:features :js-ffi)
+        'read-copy-cursor $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn read-copy-cursor (states)
+            decode-map-as
+              match (&map:get states :cursor)
+                (:some raw)
+                  if (nil? raw) ([]) raw
+                (:none) ([])
+              List respo.schema/CoordKey
+          :examples $ []
+          :schema $ quote $ Fn respo.schema/States
+            -> $ List respo.schema/CoordKey
+            :open :decode
+        'read-copy-visible? $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn read-copy-visible? (states)
+            match (&map:get states :data)
+              (:some data)
+                if (non-nil? data)
+                  match
+                    try-decode-map-as data $ Map Dynamic Dynamic
+                    (:ok data-map)
+                      match (&map:get data-map :visible?)
+                        (:some raw)
+                          match (try-decode-map-as raw Bool)
+                            (:ok visible) visible
+                            (:err _) false
+                        (:none) false
+                    (:err _) (raise |Invalid-copy-indicator-state)
+                  , false
+              (:none) false
+          :examples $ []
+          :schema $ quote $ Fn respo.schema/States (-> Bool) (:open :decode)
+          :tests $ [] $ %{} 'TestEntry (:name |legacy-visible-state)
+            :code $ quote $ let
+                bad? $ ref false
+              assert= false $ read-copy-visible? $ {}
+              assert= false $ read-copy-visible? $ {} (:data nil)
+              assert= true $ read-copy-visible? $ {}
+                :data $ {} $ :visible? true
+              assert= false $ read-copy-visible? $ {}
+                :data $ {} $ :visible? |wrong
+              try
+                read-copy-visible? $ {} $ :data |wrong
+                fn (_) (reset! bad? true)
+              assert= true @bad?
+            :tags $ #{} :unit
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.copied
           :require
@@ -174,9 +202,11 @@
               (:some raw)
                 match (try-parse-cirru-edn raw)
                   (:ok data)
-                    if (map? data)
-                      dispatch! $ schema/Op :hydrate-storage $ schema/read-store data
-                      raise |Invalid-stored-map
+                    match
+                      try-decode-map-as data $ Map Dynamic Dynamic
+                      (:ok checked)
+                        dispatch! $ schema/Op :hydrate-storage $ schema/read-store checked
+                      (:err _) (raise |Invalid-stored-map)
                   (:err _) (raise |Cannot-parse-color-finder-storage)
               (:none) &unit
             render-app!
@@ -201,7 +231,7 @@
           :schema $ quote $ Fn typed/Control (-> Unit) (:features :state)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (nil? build-errors)
+            if (js-nullish? build-errors)
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
@@ -291,7 +321,7 @@
                         match (get-in current path)
                           (:ok value)
                             if
-                              and (bool? value) (= value true)
+                              .unwrap-or (try-decode-map-as value Bool) false
                               decode-map-as (assoc-in current path false) (Map respo.schema/CoordKey Dynamic)
                               , current
                           (:err _) current
@@ -314,19 +344,20 @@
                 data-map $ decode-map-as data $ Map Dynamic Dynamic
               match (&map:get data-map :states)
                 (:some raw-states)
-                  if (map? raw-states)
-                    let
-                        states $ clear-copy-hints $ decode-map-as raw-states (Map respo.schema/CoordKey Dynamic)
-                        extra $ &map:dissoc data-map :states
-                      match (&map:get extra :content)
-                        (:some raw-content)
-                          if (string? raw-content)
-                            Store :states states :content
-                              Some $ decode-map-as raw-content String
-                              , :extra $ &map:dissoc extra :content
-                            Store :states states :content None :extra extra
-                        (:none) (Store :states states :content None :extra extra)
-                    raise |Invalid-stored-states
+                  match
+                    try-decode-map-as raw-states $ Map Dynamic Dynamic
+                    (:ok raw-map)
+                      let
+                          states $ clear-copy-hints $ decode-map-as raw-map (Map respo.schema/CoordKey Dynamic)
+                          extra $ &map:dissoc data-map :states
+                        match (&map:get extra :content)
+                          (:some raw-content)
+                            match (try-decode-map-as raw-content String)
+                              (:ok text)
+                                Store :states states :content (Some text) :extra $ &map:dissoc extra :content
+                              (:err _) (Store :states states :content None :extra extra)
+                          (:none) (Store :states states :content None :extra extra)
+                    (:err _) (raise |Invalid-stored-states)
                 (:none) (raise |Missing-stored-states)
           :examples $ []
           :schema $ quote $ Fn (Map K V) (-> Store) (:generics K V)
