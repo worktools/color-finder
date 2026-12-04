@@ -61,7 +61,7 @@
                   :text-overflow |ellipsis
                   :overflow |hidden
           :examples $ []
-          :schema $ quote $ Fn respo.schema/States app.schema/Color (-> respo.schema/Component) (:features :js-ffi)
+          :schema $ quote $ Fn (Map Dynamic Dynamic) app.schema/Color (-> respo.schema/Component) (:features :js-ffi)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.container
           :require
@@ -106,7 +106,7 @@
                     <> |Copied
                   []
           :examples $ []
-          :schema $ quote $ Fn respo.schema/States String respo.schema/Element (-> respo.schema/Component) (:features :js-ffi)
+          :schema $ quote $ Fn (Map Dynamic Dynamic) String respo.schema/Element (-> respo.schema/Component) (:features :js-ffi)
         'read-copy-cursor $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-copy-cursor (states)
             decode-map-as
@@ -116,7 +116,7 @@
                 (:none) ([])
               List respo.schema/CoordKey
           :examples $ []
-          :schema $ quote $ Fn respo.schema/States
+          :schema $ quote $ Fn (Map Dynamic Dynamic)
             -> $ List respo.schema/CoordKey
             :open :decode
         'read-copy-visible? $ %{} 'CodeEntry (:doc |)
@@ -137,7 +137,7 @@
                   , false
               (:none) false
           :examples $ []
-          :schema $ quote $ Fn respo.schema/States (-> Bool) (:open :decode)
+          :schema $ quote $ Fn (Map Dynamic Dynamic) (-> Bool) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |legacy-visible-state)
             :code $ quote $ let
                 bad? $ ref false
