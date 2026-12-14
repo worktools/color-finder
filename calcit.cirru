@@ -33,7 +33,9 @@
                         map-indexed (:colors category)
                           fn (idx2 color)
                             respo.core/keyed-component idx2 $ comp-pigment
-                              >> states $ str idx |+ idx2
+                              decode-map-as
+                                >> states $ str idx |+ idx2
+                                Map respo.schema/CoordKey app.schema/StateValue
                               , color
                 if dev?
                   Some $ comp-typed-reel (>> states :reel) reel ({}) on-control
@@ -61,7 +63,7 @@
                   :text-overflow |ellipsis
                   :overflow |hidden
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic Dynamic) app.schema/Color (-> respo.schema/Component) (:features :js-ffi)
+          :schema $ quote $ Fn (Map respo.schema/CoordKey app.schema/StateValue) app.schema/Color (-> respo.schema/Component) (:features :js-ffi)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.container
           :require
@@ -106,43 +108,39 @@
                     <> |Copied
                   []
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic Dynamic) String respo.schema/Element (-> respo.schema/Component) (:features :js-ffi)
+          :schema $ quote $ Fn (Map respo.schema/CoordKey app.schema/StateValue) String respo.schema/Element (-> respo.schema/Component) (:features :js-ffi)
         'read-copy-cursor $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-copy-cursor (states)
-            decode-map-as
-              match (&map:get states :cursor)
-                (:some raw)
-                  if (nil? raw) ([]) raw
-                (:none) ([])
-              List respo.schema/CoordKey
+            match (&map:get states :cursor)
+              (:some raw)
+                decode-map-as raw $ List respo.schema/CoordKey
+              (:none) ([])
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic Dynamic)
+          :schema $ quote $ Fn (Map respo.schema/CoordKey app.schema/StateValue)
             -> $ List respo.schema/CoordKey
-            :open :decode
         'read-copy-visible? $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-copy-visible? (states)
             match (&map:get states :data)
               (:some data)
-                if (non-nil? data)
-                  match
-                    try-decode-map-as data $ Map Dynamic Dynamic
-                    (:ok data-map)
-                      match (&map:get data-map :visible?)
-                        (:some raw)
-                          match (try-decode-map-as raw Bool)
-                            (:ok visible) visible
-                            (:err _) false
-                        (:none) false
-                    (:err _) (raise |Invalid-copy-indicator-state)
-                  , false
+                match
+                  try-decode-map-as data $ Map app.schema/StateValue app.schema/StateValue
+                  (:ok data-map)
+                    match (&map:get data-map :visible?)
+                      (:some raw)
+                        match (try-decode-map-as raw Bool)
+                          (:ok visible) visible
+                          (:err _) false
+                      (:none) false
+                  (:err _) (raise |Invalid-copy-indicator-state)
               (:none) false
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (-> Bool) (:open :decode)
+          :schema $ quote $ Fn (Map respo.schema/CoordKey app.schema/StateValue) (-> Bool)
           :tests $ [] $ %{} 'TestEntry (:name |legacy-visible-state)
             :code $ quote $ let
                 bad? $ ref false
               assert= false $ read-copy-visible? $ {}
-              assert= false $ read-copy-visible? $ {} (:data nil)
+              assert= false $ read-copy-visible? $ {}
+                :data $ {}
               assert= true $ read-copy-visible? $ {}
                 :data $ {} $ :visible? true
               assert= false $ read-copy-visible? $ {}
@@ -200,13 +198,10 @@
             match
               browser/storage-get $ .unwrap $ get config/site :storage
               (:some raw)
-                match (try-parse-cirru-edn raw)
-                  (:ok data)
-                    match
-                      try-decode-map-as data $ Map Dynamic Dynamic
-                      (:ok checked)
-                        dispatch! $ schema/Op :hydrate-storage $ schema/read-store checked
-                      (:err _) (raise |Invalid-stored-map)
+                match
+                  try-parse-cirru-edn-as raw $ Map app.schema/StateValue app.schema/StateValue
+                  (:ok checked)
+                    dispatch! $ schema/Op :hydrate-storage $ schema/read-store checked
                   (:err _) (raise |Cannot-parse-color-finder-storage)
               (:none) &unit
             render-app!
@@ -235,8 +230,10 @@
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                (js-cast hud! (Fn String String (-> Unit) (:features :js-ffi)))
+                  , |ok~ |Ok
+              (js-cast hud! (Fn String JsObject (-> Unit) (:features :js-ffi)))
+                , |error build-errors
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -287,11 +284,15 @@
           :code $ quote $ defunion ResolvedOp app.schema/Op reel.typed/Control
           :examples $ []
           :schema $ quote UnionDef
+        'StateValue $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion StateValue (Option app.schema/StateValue) Bool Number String Tag Symbol (List app.schema/StateValue) (Set app.schema/StateValue) (Map app.schema/StateValue app.schema/StateValue)
+          :examples $ []
+          :schema $ quote UnionDef
         'Store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct Store
-            :states $ Map respo.schema/CoordKey Dynamic
+            :states $ Map respo.schema/CoordKey app.schema/StateValue
             :content $ Option String
-            :extra $ Map Dynamic Dynamic
+            :extra $ Map app.schema/StateValue app.schema/StateValue
           :examples $ []
           :schema $ quote StructDef
         'background-colors $ %{} 'CodeEntry (:doc |)
@@ -317,17 +318,31 @@
                       , 1
                     , outer $ fn (current color-idx)
                       let
-                          path $ [] (str idx |+ color-idx) :data :visible?
-                        match (get-in current path)
-                          (:ok value)
-                            if
-                              .unwrap-or (try-decode-map-as value Bool) false
-                              decode-map-as (assoc-in current path false) (Map respo.schema/CoordKey Dynamic)
-                              , current
-                          (:err _) current
+                          key $ str idx |+ color-idx
+                        match (&map:get current key)
+                          (:some branch-val)
+                            match
+                              try-decode-map-as branch-val $ Map respo.schema/CoordKey app.schema/StateValue
+                              (:ok branch)
+                                match (&map:get branch :data)
+                                  (:some data-val)
+                                    match
+                                      try-decode-map-as data-val $ Map app.schema/StateValue app.schema/StateValue
+                                      (:ok data-map)
+                                        match (&map:get data-map :visible?)
+                                          (:some vis-val)
+                                            if
+                                              .unwrap-or (try-decode-map-as vis-val Bool) false
+                                              assoc current key $ assoc branch :data $ assoc data-map :visible? false
+                                              , current
+                                          (:none) current
+                                      (:err _) current
+                                  (:none) current
+                              (:err _) current
+                          (:none) current
           :examples $ []
-          :schema $ quote $ Fn (Map respo.schema/CoordKey Dynamic)
-            -> $ Map respo.schema/CoordKey Dynamic
+          :schema $ quote $ Fn (Map respo.schema/CoordKey StateValue)
+            -> $ Map respo.schema/CoordKey StateValue
         'color-categories $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def color-categories
             [] (Category :category "|Background colors" :colors background-colors) (Category :category "|Border colors" :colors border-colors) (Category :category "|Font colors" :colors font-colors)
@@ -341,14 +356,14 @@
         'read-store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-store (data)
             let
-                data-map $ decode-map-as data $ Map Dynamic Dynamic
+                data-map $ decode-map-as data $ Map app.schema/StateValue app.schema/StateValue
               match (&map:get data-map :states)
                 (:some raw-states)
                   match
-                    try-decode-map-as raw-states $ Map Dynamic Dynamic
+                    try-decode-map-as raw-states $ Map respo.schema/CoordKey app.schema/StateValue
                     (:ok raw-map)
                       let
-                          states $ clear-copy-hints $ decode-map-as raw-map (Map respo.schema/CoordKey Dynamic)
+                          states $ clear-copy-hints $ decode-map-as raw-map (Map respo.schema/CoordKey app.schema/StateValue)
                           extra $ &map:dissoc data-map :states
                         match (&map:get extra :content)
                           (:some raw-content)
@@ -404,7 +419,7 @@
                 (:none) data
           :examples $ []
           :schema $ quote $ Fn Store
-            -> $ Map Dynamic Dynamic
+            -> $ Map StateValue StateValue
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.schema
     'app.snippet $ %{} 'FileEntry
@@ -428,7 +443,9 @@
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:states cursor state)
-                assoc store :states $ update-state-map (:states store) cursor state
+                assoc store :states $ decode-map-as
+                  respo.cursor/update-state-tree (:states store) cursor state
+                  Map respo.schema/CoordKey app.schema/StateValue
               (:copy-visible cursor visible?)
                 recur store
                   app.schema/Op :states cursor $ {} $ :visible? visible?
