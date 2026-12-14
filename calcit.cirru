@@ -123,7 +123,7 @@
             match (&map:get states :data)
               (:some data)
                 match
-                  try-decode-map-as data $ Map respo.schema/CoordKey app.schema/StateValue
+                  try-decode-map-as data $ Map app.schema/StateValue app.schema/StateValue
                   (:ok data-map)
                     match (&map:get data-map :visible?)
                       (:some raw)
@@ -285,7 +285,7 @@
           :examples $ []
           :schema $ quote UnionDef
         'StateValue $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defunion StateValue Bool Number String Tag (List app.schema/StateValue) (Map app.schema/StateValue app.schema/StateValue)
+          :code $ quote $ defunion StateValue (Option app.schema/StateValue) Bool Number String Tag Symbol (List app.schema/StateValue) (Set app.schema/StateValue) (Map app.schema/StateValue app.schema/StateValue)
           :examples $ []
           :schema $ quote UnionDef
         'Store $ %{} 'CodeEntry (:doc |)
@@ -327,7 +327,7 @@
                                 match (&map:get branch :data)
                                   (:some data-val)
                                     match
-                                      try-decode-map-as data-val $ Map respo.schema/CoordKey app.schema/StateValue
+                                      try-decode-map-as data-val $ Map app.schema/StateValue app.schema/StateValue
                                       (:ok data-map)
                                         match (&map:get data-map :visible?)
                                           (:some vis-val)

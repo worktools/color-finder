@@ -10,7 +10,7 @@ Site http://chenyong.tiye.me/color-finder/
 
 升级到 Calcit 和 `@calcit/procs` **0.62.0-rc.1** 后，请重新安装依赖、编译并刷新。13 个色块、复制文本、两秒 Copied 提示、原 Map 存档和页面 HUD 继续适用。
 
-复制回调使用 `RespoEvent`，复制状态操作使用 `CoordKey` 路径与布尔状态值，应用和 Reel 回放使用具名 `Store`，文本字段为 `Option String`。存档仍写出原 Map，未知字段和旧的非字符串内容可原样往返。页面派发具名 `Op`，调试控件单独派发 `reel.typed/Control`，内部用 union 汇合。分类和色块列表使用 Respo 的具名 `ChildPair`。正式依赖为 Respo **0.20.7**、Reel **0.11.20**、UI **0.16.12**、JS-FFI **0.2.34**，传递 Router **0.12.24**。
+复制回调使用 `RespoEvent`，复制状态操作使用 `CoordKey` 路径与布尔状态值，应用和 Reel 回放使用具名 `Store`，文本字段为 `Option String`。存档仍写出原 Map，未知字段和旧的非字符串内容可原样往返。页面派发具名 `Op`，调试控件单独派发 `reel.typed/Control`，内部用 union 汇合。分类和色块列表使用 Respo 的具名 `ChildPair`。正式依赖为 Respo **0.20.14**、Reel **0.11.22**、UI **0.16.16**、JS-FFI **0.2.45**，传递 Router **0.12.24**。
 
 ### 此前 0.31.0 使用者影响
 
@@ -23,7 +23,7 @@ Site http://chenyong.tiye.me/color-finder/
 ### 此前 0.30.1 迁移记录
 
 此前配对精确正式 Calcit / `@calcit/procs` 0.30.1、Reel 0.6.42、UI 0.8.1、
-Respo 0.16.126、js-ffi 0.2.6，传递 Router 0.8.38；Vite固定8.3.3。请重新安装完整图、重启开发服务并完整刷新，
+Respo 0.16.166、js-ffi 0.2.6，传递 Router 0.8.38；Vite固定8.3.3。请重新安装完整图、重启开发服务并完整刷新，
 不混用旧alpha缓存。UI升级可能有样式差异，不承诺逐像素相同。
 合法存档仍保留原 Map 和未知字段，不迁移或清空；颜色、复制提示、存储 key 和部署路径不变。
 
@@ -81,7 +81,7 @@ frontend assets.
 ### Calcit migration
 
 此前 0.30.0 迁移：工具链配对正式 0.30.0；依赖统一为正式 Reel 0.6.38、UI 0.7.40、
-Respo 0.16.120、JS-FFI 0.2.3，传递 Router 0.8.35。颜色值、文案、两秒提示、
+Respo 0.16.160、JS-FFI 0.2.3，传递 Router 0.8.35。颜色值、文案、两秒提示、
 存储 key 和 Map 数据格式不变；原 CDN/COS/rsync 路径及上传队列也不变。
 旧快照和生成 JS 不进入仓库，没有新增过程管理器或上传验证脚本。
 
