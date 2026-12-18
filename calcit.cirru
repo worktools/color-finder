@@ -42,7 +42,7 @@
                   , None
           :examples $ []
           :schema $ quote $ Fn (reel.typed/State app.schema/Op app.schema/Store)
-            Fn reel.typed/Control (-> Unit) (:features :state)
+            Fn reel.typed/Control (-> Unit) (:features :io :state)
             -> respo.schema/Component
             :features :js-ffi :state
         'comp-pigment $ %{} 'CodeEntry (:doc |)
@@ -85,7 +85,7 @@
                 {}
                   :style $ {} (:position |relative) (:cursor |pointer)
                   :on-click $ fn (e d!)
-                    hint-fn $ Fn respo.schema/RespoEvent
+                    fn-type $ Fn respo.schema/RespoEvent
                       Fn app.schema/Op $ -> Unit
                       -> Unit
                       :features :js-ffi
@@ -93,7 +93,7 @@
                     d! $ app.schema/Op :copy-visible cursor true
                     browser/set-timeout!
                       fn ()
-                        hint-fn $ Fn $ -> Unit
+                        fn-type $ Fn $ -> Unit
                         d! $ app.schema/Op :copy-visible cursor false
                       , 2000
                     , &unit
@@ -190,9 +190,10 @@
               (app.schema/Op action)
                 typed/record-op updater @*reel action (generate-id!)
                   :timestamp $ date-now-snapshot
+            render-app!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn schema/ResolvedOp (-> Unit) (:features :state)
+          :schema $ quote $ Fn schema/ResolvedOp (-> Unit) (:features :io :state)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             match
@@ -205,7 +206,6 @@
                   (:err _) (raise |Cannot-parse-color-finder-storage)
               (:none) &unit
             render-app!
-            add-watch! *reel :changes $ fn (r p) (render-app!)
             listen-devtools! |k on-control!
             browser/set-before-unload! $ fn (e)
               browser/storage-set!
@@ -223,13 +223,13 @@
         'on-control! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-control! (control) (dispatch! control)
           :examples $ []
-          :schema $ quote $ Fn typed/Control (-> Unit) (:features :state)
+          :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :state)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (remove-watch! *reel :changes) (clear-cache!)
-                add-watch! *reel :changes $ fn (reel prev) (render-app!)
+              do (clear-cache!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
+                render-app!
                 (js-cast hud! (Fn String String (-> Unit) (:features :js-ffi)))
                   , |ok~ |Ok
               (js-cast hud! (Fn String JsObject (-> Unit) (:features :js-ffi)))
@@ -242,7 +242,7 @@
             render-with! (mount-target)
               fn () $ comp-container @*reel on-control!
               fn (op)
-                hint-fn $ Fn schema/Op $ -> Unit
+                fn-type $ Fn schema/Op $ -> Unit
                 dispatch! op
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -402,7 +402,15 @@
                       |unknown $ {} $ :data
                         {} $ :visible? true
                     :extension |kept
-                  expected $ assoc-in saved ([] :states |0+0 :data :visible?) false
+                  expected $ {}
+                    :states $ {}
+                      |0+0 $ {} $ :data
+                        {} (:visible? false) (:other |kept)
+                      |0+1 $ {} $ :data
+                        {} $ :visible? false
+                      |unknown $ {} $ :data
+                        {} $ :visible? true
+                    :extension |kept
                 assert= expected $ write-store $ read-store saved
               :tags $ #{} :unit
         'store $ %{} 'CodeEntry (:doc |)
@@ -470,8 +478,9 @@
                 assert= saved $ updater app.schema/store (Op :hydrate-storage saved) |id 0
               :tags $ #{} :unit
             %{} 'TestEntry (:name |states-operation)
-              :code $ quote $ assert= (Result :ok true)
-                get-in
+              :code $ quote $ assert=
+                Some $ respo.schema/state-value true
+                respo.cursor/get-state-at
                   :states $ updater app.schema/store
                     Op :states ([] :copied)
                       {} $ :visible? true
@@ -483,10 +492,12 @@
                   cursor $ [] |0+0
                   shown $ updater app.schema/store (app.schema/Op :copy-visible cursor true) |id 0
                   hidden $ updater shown (app.schema/Op :copy-visible cursor false) |id 0
-                assert= (Result :ok true)
-                  get-in (:states shown) ([] |0+0 :data :visible?)
-                assert= (Result :ok false)
-                  get-in (:states hidden) ([] |0+0 :data :visible?)
+                assert=
+                  Some $ respo.schema/state-value true
+                  respo.cursor/get-state-at (:states shown) ([] |0+0 :data :visible?)
+                assert=
+                  Some $ respo.schema/state-value false
+                  respo.cursor/get-state-at (:states hidden) ([] |0+0 :data :visible?)
               :tags $ #{} :unit
             %{} 'TestEntry (:name |state-map-compat)
               :code $ quote $ let
