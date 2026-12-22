@@ -3,14 +3,13 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |app
   :entries $ {} $ :default
-    {} (:description |) (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
-      :feature-policy $ {}
+    {} (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
       :modules $ [] |respo.calcit/ |respo-ui.calcit/ |reel.calcit/ |js-ffi/
       :type-slots $ {} $ :dispatch-op 'app.schema/Op
   :files $ {}
     'app.comp.container $ %{} 'FileEntry
       :defs $ {}
-        'comp-container $ %{} 'CodeEntry (:doc |)
+        'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (reel on-control)
             let
                 store $ :store reel
@@ -40,12 +39,11 @@
                 if dev?
                   Some $ comp-typed-reel (>> states :reel) reel ({}) on-control
                   , None
-          :examples $ []
           :schema $ quote $ Fn (reel.typed/State app.schema/Op app.schema/Store)
             Fn reel.typed/Control (-> Unit) (:features :io :state)
             -> respo.schema/Component
             :features :js-ffi :state
-        'comp-pigment $ %{} 'CodeEntry (:doc |)
+        'comp-pigment $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-pigment (states color)
             div
               {} $ :style $ .merge ui/row
@@ -62,21 +60,19 @@
                   :white-space |nowrap
                   :text-overflow |ellipsis
                   :overflow |hidden
-          :examples $ []
           :schema $ quote $ Fn (Map respo.schema/CoordKey app.schema/StateValue) app.schema/Color (-> respo.schema/Component) (:features :js-ffi)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.comp.container
-          :require
-            respo-ui.core :refer $ hsl
-            respo-ui.core :as ui
-            respo.core :refer $ defcomp list-> >> <> div button textarea span
-            reel.comp.reel :refer $ comp-typed-reel
-            app.config :refer $ dev?
-            app.schema :refer $ color-categories
-            app.comp.copied :refer $ comp-copied
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.comp.container $ :require
+          respo-ui.core :refer $ hsl
+          respo-ui.core :as ui
+          respo.core :refer $ defcomp list-> >> <> div button textarea span
+          reel.comp.reel :refer $ comp-typed-reel
+          app.config :refer $ dev?
+          app.schema :refer $ color-categories
+          app.comp.copied :refer $ comp-copied
     'app.comp.copied $ %{} 'FileEntry
       :defs $ {}
-        'comp-copied $ %{} 'CodeEntry (:doc |)
+        'comp-copied $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-copied (states value child)
             let
                 cursor $ read-copy-cursor states
@@ -107,18 +103,16 @@
                       :font-size |12px
                     <> |Copied
                   []
-          :examples $ []
           :schema $ quote $ Fn (Map respo.schema/CoordKey app.schema/StateValue) String respo.schema/Element (-> respo.schema/Component) (:features :js-ffi)
-        'read-copy-cursor $ %{} 'CodeEntry (:doc |)
+        'read-copy-cursor $ %{} 'CodeEntry
           :code $ quote $ defn read-copy-cursor (states)
             match (&map:get states :cursor)
               (:some raw)
                 decode-map-as raw $ List respo.schema/CoordKey
               (:none) ([])
-          :examples $ []
           :schema $ quote $ Fn (Map respo.schema/CoordKey app.schema/StateValue)
             -> $ List respo.schema/CoordKey
-        'read-copy-visible? $ %{} 'CodeEntry (:doc |)
+        'read-copy-visible? $ %{} 'CodeEntry
           :code $ quote $ defn read-copy-visible? (states)
             match (&map:get states :data)
               (:some data)
@@ -133,7 +127,6 @@
                       (:none) false
                   (:err _) (raise |Invalid-copy-indicator-state)
               (:none) false
-          :examples $ []
           :schema $ quote $ Fn (Map respo.schema/CoordKey app.schema/StateValue) (-> Bool)
           :tests $ [] $ %{} 'TestEntry (:name |legacy-visible-state)
             :code $ quote $ let
@@ -150,40 +143,35 @@
                 fn (_) (reset! bad? true)
               assert= true @bad?
             :tags $ #{} :unit
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.comp.copied
-          :require
-            respo-ui.core :refer $ hsl
-            respo.core :refer $ defcomp div <>
-            js-ffi.browser :as browser
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.comp.copied $ :require
+          respo-ui.core :refer $ hsl
+          respo.core :refer $ defcomp div <>
+          js-ffi.browser :as browser
     'app.config $ %{} 'FileEntry
       :defs $ {}
-        'bundle-builds $ %{} 'CodeEntry (:doc |)
+        'bundle-builds $ %{} 'CodeEntry
           :code $ quote $ def bundle-builds (#{} |release |local-bundle)
-          :examples $ []
           :schema $ quote $ Set String
-        'dev? $ %{} 'CodeEntry (:doc |)
+        'dev? $ %{} 'CodeEntry
           :code $ quote $ def dev?
             = |dev $
               get-env |mode
               , .unwrap-or |prod
-          :examples $ []
           :schema $ quote Bool
-        'site $ %{} 'CodeEntry (:doc |)
+        'site $ %{} 'CodeEntry
           :code $ quote $ def site
             {} (:storage |color-finder) (:dev-ui |http://localhost:8100/main.css) (:release-ui |http://cdn.tiye.me/favored-fonts/main.css) (:cdn-url |http://cdn.tiye.me/color-finder/) (:cdn-folder |tiye.me:cdn/color-finder) (:title "|Color Finder") (:icon |http://cdn.tiye.me/logo/mvc-works.png) (:upload-folder |tiye.me:repo/chenyong/color-finder/)
-          :examples $ []
           :schema $ quote $ Map Tag String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.config
-          :require $ app.util :refer $ get-env!
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.config $ :require
+          app.util :refer $ get-env!
     'app.main $ %{} 'FileEntry
       :defs $ {}
-        '*reel $ %{} 'CodeEntry (:doc |)
+        '*reel $ %{} 'CodeEntry
           :code $ quote $ defref *reel (typed/new-reel schema/store)
-          :examples $ []
           :schema $ quote $ Ref (typed/State schema/Op schema/Store)
-        'dispatch! $ %{} 'CodeEntry (:doc |)
+        'dispatch! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch! (op)
             reset! *reel $ match op
               (reel.typed/Control control) (typed/apply-control updater @*reel control)
@@ -192,9 +180,8 @@
                   :timestamp $ date-now-snapshot
             render-app!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn schema/ResolvedOp (-> Unit) (:features :io :state)
-        'main! $ %{} 'CodeEntry (:doc |)
+        'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             match
               browser/storage-get $ .unwrap $ get config/site :storage
@@ -213,18 +200,15 @@
                   , .unwrap
                 format-cirru-edn $ schema/write-store $ :store @*reel
             println "|App started."
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'mount-target $ %{} 'CodeEntry (:doc |)
+        'mount-target $ %{} 'CodeEntry
           :code $ quote $ defn mount-target ()
             .unwrap $ query-selector |.app
-          :examples $ []
           :schema $ quote $ Fn (-> respo.dom/DomElement) (:features :js-ffi)
-        'on-control! $ %{} 'CodeEntry (:doc |)
+        'on-control! $ %{} 'CodeEntry
           :code $ quote $ defn on-control! (control) (dispatch! control)
-          :examples $ []
           :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :state)
-        'reload! $ %{} 'CodeEntry (:doc |)
+        'reload! $ %{} 'CodeEntry
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
               do (clear-cache!)
@@ -235,77 +219,66 @@
               (js-cast hud! (Fn String JsObject (-> Unit) (:features :js-ffi)))
                 , |error build-errors
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'render-app! $ %{} 'CodeEntry (:doc |)
+        'render-app! $ %{} 'CodeEntry
           :code $ quote $ defn render-app! ()
             render-with! (mount-target)
               fn () $ comp-container @*reel on-control!
               fn (op)
                 fn-type $ Fn schema/Op $ -> Unit
                 dispatch! op
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.main
-          :require
-            respo.core :refer $ render-with! clear-cache!
-            app.comp.container :refer $ comp-container
-            app.updater :refer $ updater
-            app.schema :as schema
-            reel.util :refer $ listen-devtools!
-            app.config :as config
-            |./calcit.build-errors :default build-errors
-            |bottom-tip :default hud!
-            js-ffi.browser :as browser
-            reel.typed :as typed
-            respo.ffi.browser :refer $ query-selector
-            js-ffi.shared :refer $ date-now-snapshot
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.main $ :require
+          respo.core :refer $ render-with! clear-cache!
+          app.comp.container :refer $ comp-container
+          app.updater :refer $ updater
+          app.schema :as schema
+          reel.util :refer $ listen-devtools!
+          app.config :as config
+          |./calcit.build-errors :default build-errors
+          |bottom-tip :default hud!
+          js-ffi.browser :as browser
+          reel.typed :as typed
+          respo.ffi.browser :refer $ query-selector
+          js-ffi.shared :refer $ date-now-snapshot
     'app.schema $ %{} 'FileEntry
       :defs $ {}
-        'Category $ %{} 'CodeEntry (:doc |)
+        'Category $ %{} 'CodeEntry
           :code $ quote $ defstruct Category (:category String)
             :colors $ List app.schema/Color
-          :examples $ []
           :schema $ quote StructDef
-        'Color $ %{} 'CodeEntry (:doc |)
+        'Color $ %{} 'CodeEntry
           :code $ quote $ defstruct Color (:value String) (:comment String)
-          :examples $ []
           :schema $ quote StructDef
-        'Op $ %{} 'CodeEntry (:doc |)
+        'Op $ %{} 'CodeEntry
           :code $ quote $ defenum Op
             :states (List respo.schema/CoordKey) (Map Tag Bool)
             :copy-visible (List respo.schema/CoordKey) Bool
             :content String
             :hydrate-storage app.schema/Store
-          :examples $ []
           :schema $ quote EnumDef
-        'ResolvedOp $ %{} 'CodeEntry (:doc |)
+        'ResolvedOp $ %{} 'CodeEntry
           :code $ quote $ defunion ResolvedOp app.schema/Op reel.typed/Control
-          :examples $ []
           :schema $ quote UnionDef
-        'StateValue $ %{} 'CodeEntry (:doc |)
+        'StateValue $ %{} 'CodeEntry
           :code $ quote $ defunion StateValue (Option app.schema/StateValue) Bool Number String Tag Symbol (List app.schema/StateValue) (Set app.schema/StateValue) (Map app.schema/StateValue app.schema/StateValue)
-          :examples $ []
           :schema $ quote UnionDef
-        'Store $ %{} 'CodeEntry (:doc |)
+        'Store $ %{} 'CodeEntry
           :code $ quote $ defstruct Store
             :states $ Map respo.schema/CoordKey app.schema/StateValue
             :content $ Option String
             :extra $ Map app.schema/StateValue app.schema/StateValue
-          :examples $ []
           :schema $ quote StructDef
-        'background-colors $ %{} 'CodeEntry (:doc |)
+        'background-colors $ %{} 'CodeEntry
           :code $ quote $ def background-colors
             [] (Color :value |#323232 :comment "|主视觉配色，默认按钮背景色，侧边菜单选中背景色") (Color :value |#20335D :comment "|导航栏Logo背景色") (Color :value |#323232 :comment "|左侧导航栏背景色") (Color :value |#0E1524 :comment "|导航栏选中分类区域背景色") (Color :value |#DAEDFF :comment "|概览页面图形填充色")
-          :examples $ []
           :schema $ quote $ List Color
-        'border-colors $ %{} 'CodeEntry (:doc |)
+        'border-colors $ %{} 'CodeEntry
           :code $ quote $ def border-colors
             [] (Color :value |#D9D9D9 :comment "|选择框边框颜色") (Color :value |#E8E8E8 :comment "|分割线")
-          :examples $ []
           :schema $ quote $ List Color
-        'clear-copy-hints $ %{} 'CodeEntry (:doc |)
+        'clear-copy-hints $ %{} 'CodeEntry
           :code $ quote $ defn clear-copy-hints (states)
             reduce
               range 0 (.len color-categories) 1
@@ -340,20 +313,17 @@
                                   (:none) current
                               (:err _) current
                           (:none) current
-          :examples $ []
           :schema $ quote $ Fn (Map respo.schema/CoordKey StateValue)
             -> $ Map respo.schema/CoordKey StateValue
-        'color-categories $ %{} 'CodeEntry (:doc |)
+        'color-categories $ %{} 'CodeEntry
           :code $ quote $ def color-categories
             [] (Category :category "|Background colors" :colors background-colors) (Category :category "|Border colors" :colors border-colors) (Category :category "|Font colors" :colors font-colors)
-          :examples $ []
           :schema $ quote $ List Category
-        'font-colors $ %{} 'CodeEntry (:doc |)
+        'font-colors $ %{} 'CodeEntry
           :code $ quote $ def font-colors
             [] (Color :value |#2C85DD :comment "|选中文字颜色") (Color :value |#323232 :comment "|主要文字") (Color :value |#6F6F6F :comment "|次要提示性文字") (Color :value |#979797 :comment "|面包屑导航") (Color :value |#BDBDBD :comment "|输入框提示文字") (Color :value |#ffffff :comment "|左侧导航栏区域选中文字颜色")
-          :examples $ []
           :schema $ quote $ List Color
-        'read-store $ %{} 'CodeEntry (:doc |)
+        'read-store $ %{} 'CodeEntry
           :code $ quote $ defn read-store (data)
             let
                 data-map $ decode-map-as data $ Map app.schema/StateValue app.schema/StateValue
@@ -374,7 +344,6 @@
                           (:none) (Store :states states :content None :extra extra)
                     (:err _) (raise |Invalid-stored-states)
                 (:none) (raise |Missing-stored-states)
-          :examples $ []
           :schema $ quote $ Fn (Map K V) (-> Store) (:generics K V)
           :tests $ []
             %{} 'TestEntry (:name |legacy-map-roundtrip)
@@ -413,26 +382,24 @@
                     :extension |kept
                 assert= expected $ write-store $ read-store saved
               :tags $ #{} :unit
-        'store $ %{} 'CodeEntry (:doc |)
+        'store $ %{} 'CodeEntry
           :code $ quote $ def store
             Store :states ({}) :content (Some |) :extra $ {}
-          :examples $ []
           :schema $ quote Store
-        'write-store $ %{} 'CodeEntry (:doc |)
+        'write-store $ %{} 'CodeEntry
           :code $ quote $ defn write-store (store)
             let
                 data $ assoc (:extra store) :states $ :states store
               match (:content store)
                 (:some content) (assoc data :content content)
                 (:none) data
-          :examples $ []
           :schema $ quote $ Fn Store
             -> $ Map StateValue StateValue
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.schema
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.schema
     'app.snippet $ %{} 'FileEntry
       :defs $ {} $ 'main!
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ defn main! ()
             println $ join-string
               map (range 1000)
@@ -440,14 +407,12 @@
               , |&&
             shared/console-clear!
             println $ * 2 4
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.snippet
-          :require $ js-ffi.shared :as shared
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.snippet $ :require (js-ffi.shared :as shared)
     'app.updater $ %{} 'FileEntry
       :defs $ {} $ 'updater
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:states cursor state)
@@ -463,7 +428,6 @@
                   assoc :content $ Some value
                   assoc :extra $ dissoc (:extra store) :content
               (:hydrate-storage value) value
-          :examples $ []
           :schema $ quote $ Fn app.schema/Store Op String Number (-> app.schema/Store)
           :tests $ []
             %{} 'TestEntry (:name |content-operation)
@@ -517,18 +481,16 @@
                   respo.cursor/update-state-tree existing ([] :outer :nested) data
                   respo.cursor/update-state-map existing ([] :outer :nested) data
               :tags $ #{} :unit
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.updater
-          :require
-            respo.cursor :refer $ update-state-map
-            app.schema :refer $ Op
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.updater $ :require
+          respo.cursor :refer $ update-state-map
+          app.schema :refer $ Op
     'app.util $ %{} 'FileEntry
       :defs $ {} $ 'get-env!
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ defn get-env! (property) (get-env property)
-          :examples $ []
           :schema $ quote $ Fn String
             -> $ Option String
             :features :env :io
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.util
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.util
